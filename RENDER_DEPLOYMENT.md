@@ -23,9 +23,16 @@ packages. After changing a dependency, run `poetry lock` and commit `poetry.lock
 
 - **Build:** `poetry install --no-root && cd frontend && npm ci && npm run build && rm -rf node_modules`
 - **Pre-deploy:** `poetry run flask db upgrade`
-- **Start:** `poetry run gunicorn --workers 2 --threads 4 --worker-class gthread --timeout 120 --graceful-timeout 30 --keep-alive 5 --max-requests 1000 --max-requests-jitter 50 --worker-tmp-dir /dev/shm --preload --access-logfile - --error-logfile - app:app`
+- **Start:** `poetry run gunicorn --config gunicorn.conf.py app:app`
 
-A plain `poetry run gunicorn app:app` runs a single sync worker with a 30s timeout.
+The gunicorn settings (gthread workers, timeouts, proxy trust) live in `gunicorn.conf.py`.
+gunicorn loads that file from the working directory even without `--config`, so a
+dashboard override such as `poetry run gunicorn app:app` still picks it up.
+
+`gunicorn.conf.py` sets `forwarded_allow_ips` to `*` so gunicorn honours Render's
+`X-Forwarded-Proto: https` and the app sees `https` requests. Render's proxy is the only
+way to reach the service, so this is safe there. Set the `FORWARDED_ALLOW_IPS` env var to
+restrict it on hosts where clients can reach gunicorn directly.
 
 ### 3. Environment Variables
 
@@ -97,7 +104,7 @@ Common issues:
 ## Quick Deploy Checklist
 
 - [ ] Build command set: `cd frontend && npm install && npm run build`
-- [ ] Start command set: `gunicorn app:app`
+- [ ] Start command set: `poetry run gunicorn --config gunicorn.conf.py app:app`
 - [ ] Environment variables configured
 - [ ] Database connected
 - [ ] Build completes successfully (check logs)
