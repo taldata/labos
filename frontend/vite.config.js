@@ -53,15 +53,31 @@ export default defineConfig({
     outDir: 'dist',
     assetsDir: 'assets',
     sourcemap: false,
-    rollupOptions: {
+    rolldownOptions: {
       output: {
-        manualChunks: {
-          'vendor-react': ['react', 'react-dom'],
-          'vendor-router': ['react-router-dom'],
-          'vendor-charts': ['recharts'],
-        }
-      }
-    }
+        // Groups also capture their dependencies, so higher priority keeps
+        // React out of the router and charts chunks.
+        codeSplitting: {
+          groups: [
+            {
+              name: 'vendor-react',
+              test: /[\\/]node_modules[\\/](react|react-dom|scheduler)[\\/]/,
+              priority: 30,
+            },
+            {
+              name: 'vendor-router',
+              test: /[\\/]node_modules[\\/](react-router|react-router-dom)[\\/]/,
+              priority: 20,
+            },
+            {
+              name: 'vendor-charts',
+              test: /[\\/]node_modules[\\/]recharts[\\/]/,
+              priority: 10,
+            },
+          ],
+        },
+      },
+    },
   },
   base: '/'
 })
