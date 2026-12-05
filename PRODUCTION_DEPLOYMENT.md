@@ -45,7 +45,7 @@ This creates a `frontend/dist/` directory with the production build.
 
 3. **Start Command:**
    ```
-   gunicorn app:app
+   gunicorn --config gunicorn.conf.py app:app
    ```
 
 Flask serves the built React app for all non-API routes.
