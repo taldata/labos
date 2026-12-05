@@ -1,0 +1,180 @@
+{
+  "_comment": "Recorded-shape REST analyzeResult payloads per prebuilt model. 'expected' was captured by running the pre-migration DocumentProcessor (azure-ai-formrecognizer 3.3.3, api-version 2023-07-31) against these payloads; the Document Intelligence port must return the same dicts.",
+  "scenarios": {
+    "invoice_shekel": {
+      "responses": {
+        "prebuilt-invoice": {
+          "documents": [
+            {
+              "docType": "invoice",
+              "confidence": 0.98,
+              "spans": [{"offset": 0, "length": 40}],
+              "fields": {
+                "VendorName": {"type": "string", "valueString": "Office Depot IL", "content": "Office Depot IL", "confidence": 0.95},
+                "InvoiceDate": {"type": "date", "valueDate": "2026-11-03", "content": "03/11/2026", "confidence": 0.97},
+                "InvoiceTotal": {"type": "currency", "valueCurrency": {"amount": 1234.5, "currencySymbol": "₪", "currencyCode": "ILS"}, "content": "₪1,234.50", "confidence": 0.96}
+              }
+            }
+          ]
+        }
+      },
+      "expected": {"purchase_date": "2026-11-03", "amount": 1234.5, "currency": "ILS"}
+    },
+    "invoice_dollar_symbol_prefers_azure_code": {
+      "responses": {
+        "prebuilt-invoice": {
+          "documents": [
+            {
+              "docType": "invoice",
+              "confidence": 0.9,
+              "spans": [{"offset": 0, "length": 20}],
+              "fields": {
+                "InvoiceDate": {"type": "date", "valueDate": "2026-10-15", "content": "Oct 15, 2026", "confidence": 0.9},
+                "InvoiceTotal": {"type": "currency", "valueCurrency": {"amount": 45.0, "currencySymbol": "$", "currencyCode": "cad"}, "content": "$45.00", "confidence": 0.9}
+              }
+            }
+          ]
+        }
+      },
+      "expected": {"purchase_date": "2026-10-15", "amount": 45.0, "currency": "CAD"}
+    },
+    "invoice_parenthesised_negative_amount": {
+      "responses": {
+        "prebuilt-invoice": {
+          "documents": [
+            {
+              "docType": "invoice",
+              "confidence": 0.88,
+              "spans": [{"offset": 0, "length": 20}],
+              "fields": {
+                "InvoiceDate": {"type": "date", "valueDate": "2026-09-01", "content": "2026-09-01", "confidence": 0.9},
+                "InvoiceTotal": {"type": "currency", "valueCurrency": {"amount": -100.0, "currencySymbol": "$", "currencyCode": "USD"}, "content": "($100.00)", "confidence": 0.8}
+              }
+            }
+          ]
+        }
+      },
+      "expected": {"purchase_date": "2026-09-01", "amount": 100.0, "currency": "USD"}
+    },
+    "invoice_symbol_only_dollar": {
+      "responses": {
+        "prebuilt-invoice": {
+          "documents": [
+            {
+              "docType": "invoice",
+              "confidence": 0.9,
+              "spans": [{"offset": 0, "length": 10}],
+              "fields": {
+                "InvoiceTotal": {"type": "currency", "valueCurrency": {"amount": 19.99, "currencySymbol": "$"}, "content": "$19.99", "confidence": 0.9}
+              }
+            }
+          ]
+        }
+      },
+      "expected": {"purchase_date": null, "amount": 19.99, "currency": "USD"}
+    },
+    "invoice_date_only": {
+      "responses": {
+        "prebuilt-invoice": {
+          "documents": [
+            {
+              "docType": "invoice",
+              "confidence": 0.7,
+              "spans": [{"offset": 0, "length": 10}],
+              "fields": {
+                "InvoiceDate": {"type": "date", "valueDate": "2026-12-01", "content": "1.12.2026", "confidence": 0.7}
+              }
+            }
+          ]
+        }
+      },
+      "expected": {"purchase_date": "2026-12-01", "amount": null, "currency": null}
+    },
+    "receipt_fallback_euro_overrides_wrong_code": {
+      "responses": {
+        "prebuilt-invoice": {"documents": []},
+        "prebuilt-receipt": {
+          "documents": [
+            {
+              "docType": "receipt.retailMeal",
+              "confidence": 0.93,
+              "spans": [{"offset": 0, "length": 30}],
+              "fields": {
+                "MerchantName": {"type": "string", "valueString": "Café Roma", "content": "Café Roma", "confidence": 0.9},
+                "TransactionDate": {"type": "date", "valueDate": "2026-08-20", "content": "20/08/2026", "confidence": 0.95},
+                "Total": {"type": "currency", "valueCurrency": {"amount": 12.3, "currencySymbol": "€", "currencyCode": "USD"}, "content": "€12,30", "confidence": 0.94}
+              }
+            }
+          ]
+        }
+      },
+      "expected": {"purchase_date": "2026-08-20", "amount": 12.3, "currency": "EUR"}
+    },
+    "receipt_numeric_total_dollar_content": {
+      "responses": {
+        "prebuilt-invoice": {
+          "documents": [
+            {
+              "docType": "invoice",
+              "confidence": 0.4,
+              "spans": [{"offset": 0, "length": 10}],
+              "fields": {
+                "VendorName": {"type": "string", "valueString": "Corner Shop", "content": "Corner Shop", "confidence": 0.5}
+              }
+            }
+          ]
+        },
+        "prebuilt-receipt": {
+          "documents": [
+            {
+              "docType": "receipt.retailMeal",
+              "confidence": 0.9,
+              "spans": [{"offset": 0, "length": 10}],
+              "fields": {
+                "TransactionDate": {"type": "date", "valueDate": "2026-07-04", "content": "07/04/2026", "confidence": 0.9},
+                "Total": {"type": "number", "valueNumber": 9.99, "content": "$9.99", "confidence": 0.9}
+              }
+            }
+          ]
+        }
+      },
+      "expected": {"purchase_date": "2026-07-04", "amount": 9.99, "currency": "USD"}
+    },
+    "receipt_pound_symbol_no_code": {
+      "responses": {
+        "prebuilt-invoice": {"error": {"code": "InvalidContent", "message": "The file is corrupted or format is unsupported."}},
+        "prebuilt-receipt": {
+          "documents": [
+            {
+              "docType": "receipt.retailMeal",
+              "confidence": 0.9,
+              "spans": [{"offset": 0, "length": 10}],
+              "fields": {
+                "TransactionDate": {"type": "date", "valueDate": "2026-06-30", "content": "30 Jun 2026", "confidence": 0.9},
+                "Total": {"type": "currency", "valueCurrency": {"amount": 7.5, "currencySymbol": "£"}, "content": "7.50", "confidence": 0.9}
+              }
+            }
+          ]
+        }
+      },
+      "expected": {"purchase_date": "2026-06-30", "amount": 7.5, "currency": "GBP"}
+    },
+    "nothing_extracted_quote_model_missing": {
+      "responses": {
+        "prebuilt-invoice": {"documents": []},
+        "prebuilt-receipt": {
+          "documents": [
+            {
+              "docType": "receipt",
+              "confidence": 0.2,
+              "spans": [{"offset": 0, "length": 1}],
+              "fields": {}
+            }
+          ]
+        },
+        "prebuilt-quote": {"error": {"code": "ModelNotFound", "message": "Resource not found."}}
+      },
+      "expected": {"purchase_date": null, "amount": null}
+    }
+  }
+}

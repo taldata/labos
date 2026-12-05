@@ -1,8 +1,9 @@
-from azure.ai.formrecognizer import DocumentAnalysisClient
+from azure.ai.documentintelligence import DocumentIntelligenceClient
 from azure.core.credentials import AzureKeyCredential
 import os
 import hashlib
 import logging
+import re
 from functools import lru_cache
 from dotenv import load_dotenv
 from datetime import datetime
@@ -11,25 +12,26 @@ load_dotenv()
 
 class DocumentProcessor:
     def __init__(self):
-        endpoint = "https://budgetpricingscan.cognitiveservices.azure.com/"
+        # No trailing slash: DocumentIntelligenceClient doesn't strip it and would request "//documentintelligence/..."
+        endpoint = "https://budgetpricingscan.cognitiveservices.azure.com"
         key = os.environ.get('AZURE_FORM_RECOGNIZER_KEY')
         
-        # Check if Azure Form Recognizer is properly configured
+        # Check if Azure Document Intelligence is properly configured
         if not key or key.strip() == '':
             print("⚠️  Warning: AZURE_FORM_RECOGNIZER_KEY not set. Document processing will be disabled.")
             logging.warning("AZURE_FORM_RECOGNIZER_KEY not set")
             self.document_analysis_client = None
         else:
             try:
-                self.document_analysis_client = DocumentAnalysisClient(
-                    endpoint=endpoint, 
+                self.document_analysis_client = DocumentIntelligenceClient(
+                    endpoint=endpoint,
                     credential=AzureKeyCredential(key)
                 )
-                print("✅ Azure Form Recognizer initialized successfully")
-                logging.info("Azure Form Recognizer initialized successfully")
+                print("✅ Azure Document Intelligence initialized successfully")
+                logging.info("Azure Document Intelligence initialized successfully")
             except Exception as e:
-                print(f"⚠️  Warning: Failed to initialize Azure Form Recognizer: {e}")
-                logging.error(f"Failed to initialize Azure Form Recognizer: {e}")
+                print(f"⚠️  Warning: Failed to initialize Azure Document Intelligence: {e}")
+                logging.error(f"Failed to initialize Azure Document Intelligence: {e}")
                 self.document_analysis_client = None
         
         # Mapping of document types to their field names for amount and date
@@ -48,12 +50,27 @@ class DocumentProcessor:
             }
         }
 
+    @staticmethod
+    def _field_value(field):
+        """
+        Return the typed value of a Document Intelligence DocumentField.
+
+        The SDK exposes one attribute per field type (value_date, value_currency,
+        value_number, ...) instead of a single `.value`, so pick the one matching
+        `field.type` (e.g. "phoneNumber" -> value_phone_number).
+        """
+        if field is None or not field.type:
+            return None
+        field_type = getattr(field.type, 'value', field.type)
+        attr = 'value_' + re.sub(r'(?<!^)(?=[A-Z])', '_', field_type).lower()
+        return getattr(field, attr, None)
+
     def _extract_amount(self, amount_field):
         """
         Extract float amount from a field value that might be a CurrencyValue
 
         Args:
-            amount_field: Field value from Form Recognizer
+            amount_field: Field value from Document Intelligence
 
         Returns:
             float: The amount value
@@ -85,7 +102,7 @@ class DocumentProcessor:
         Extract currency code from a DocumentField field.
 
         Args:
-            amount_field: DocumentField from Form Recognizer
+            amount_field: DocumentField from Document Intelligence
 
         Returns:
             str or None: Currency code (e.g., 'USD', 'ILS', 'EUR')
@@ -93,12 +110,12 @@ class DocumentProcessor:
         if amount_field is None:
             return None
 
-        currency_val = amount_field.value
+        currency_val = self._field_value(amount_field)
         if currency_val is None:
             return None
 
-        symbol = getattr(currency_val, 'symbol', None)
-        currency_code = getattr(currency_val, 'code', None)
+        symbol = getattr(currency_val, 'currency_symbol', None)
+        currency_code = getattr(currency_val, 'currency_code', None)
         content = getattr(amount_field, 'content', '')
 
         unambiguous_symbols = {
@@ -165,10 +182,10 @@ class DocumentProcessor:
         """
         logging.info(f"DocumentProcessor: Starting to process {document_path}")
         
-        # Check if Azure Form Recognizer is available
+        # Check if Azure Document Intelligence is available
         if self.document_analysis_client is None:
-            print("⚠️  Document processing skipped: Azure Form Recognizer not configured")
-            logging.warning("Document processing skipped: Azure Form Recognizer not configured")
+            print("⚠️  Document processing skipped: Azure Document Intelligence not configured")
+            logging.warning("Document processing skipped: Azure Document Intelligence not configured")
             return {
                 'amount': None,
                 'purchase_date': None,
@@ -196,8 +213,9 @@ class DocumentProcessor:
                         return cached_result
                     
                     with open(document_path, "rb") as f:
+                        # The SDK defaults to application/json even for a stream body
                         poller = self.document_analysis_client.begin_analyze_document(
-                            doc_type, document=f
+                            doc_type, f, content_type="application/octet-stream"
                         )
                     result = poller.result()
                     logging.info(f"DocumentProcessor: Azure returned {len(result.documents) if result.documents else 0} documents")
@@ -209,12 +227,12 @@ class DocumentProcessor:
                         
                         # Extract date
                         date_field = doc.fields.get(fields["date"])
-                        date_value = date_field.value if date_field else None
+                        date_value = self._field_value(date_field)
                         logging.info(f"DocumentProcessor: Date field ({fields['date']}): {date_value}")
                         
                         # Extract amount and convert to float
                         amount_field = doc.fields.get(fields["amount"])
-                        amount_value = self._extract_amount(amount_field.value if amount_field else None)
+                        amount_value = self._extract_amount(self._field_value(amount_field))
                         logging.info(f"DocumentProcessor: Amount field ({fields['amount']}): {amount_value}")
 
                         # Extract currency from DocumentField
