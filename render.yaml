@@ -10,9 +10,9 @@ services:
       - key: PYTHON_VERSION
         value: 3.15.2
       - key: POETRY_VERSION
-        value: 2.3.0
+        value: 2.5.2
       - key: NODE_VERSION
-        value: 22
+        value: 26
     # Uncomment if you want to disable Poetry detection
     # plan: free
 
