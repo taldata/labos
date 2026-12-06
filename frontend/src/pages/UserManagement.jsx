@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useCallback } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Card, Button, Input, Select, TomSelectInput, Modal, Badge, useToast, PageHeader } from '../components/ui'
 import { useScrollToItem } from '../hooks/useScrollToItem'
@@ -64,13 +64,40 @@ function UserManagement({ user, setUser }) {
     fetchDepartments()
   }, [])
 
+  const fetchUsers = useCallback(async () => {
+    try {
+      setLoading(true)
+
+      // Build query string
+      const params = new URLSearchParams()
+      if (statusFilter !== 'all') params.append('status', statusFilter)
+      if (roleFilter !== 'all') params.append('role', roleFilter)
+      if (departmentFilter !== 'all') params.append('department_id', departmentFilter)
+      if (debouncedSearchQuery) params.append('search', debouncedSearchQuery)
+
+      // Fetch users
+      const usersRes = await fetch(`/api/v1/admin/users?${params.toString()}`, {
+        credentials: 'include'
+      })
+      if (usersRes.ok) {
+        const data = await usersRes.json()
+        setUsers(data.users)
+      }
+    } catch (err) {
+      showError('Failed to load users')
+      logger.error('Failed to load users', { error: err.message })
+    } finally {
+      setLoading(false)
+    }
+  }, [statusFilter, roleFilter, departmentFilter, debouncedSearchQuery, showError])
+
   useEffect(() => {
     if (!user?.is_admin) {
       navigate('/dashboard')
       return
     }
     fetchUsers()
-  }, [statusFilter, roleFilter, departmentFilter, debouncedSearchQuery])
+  }, [user?.is_admin, navigate, fetchUsers])
 
   const fetchDepartments = async () => {
     try {
@@ -96,33 +123,6 @@ function UserManagement({ user, setUser }) {
       }
     } catch (err) {
       logger.error('Failed to load departments', { error: err.message })
-    }
-  }
-
-  const fetchUsers = async () => {
-    try {
-      setLoading(true)
-
-      // Build query string
-      const params = new URLSearchParams()
-      if (statusFilter !== 'all') params.append('status', statusFilter)
-      if (roleFilter !== 'all') params.append('role', roleFilter)
-      if (departmentFilter !== 'all') params.append('department_id', departmentFilter)
-      if (debouncedSearchQuery) params.append('search', debouncedSearchQuery)
-
-      // Fetch users
-      const usersRes = await fetch(`/api/v1/admin/users?${params.toString()}`, {
-        credentials: 'include'
-      })
-      if (usersRes.ok) {
-        const data = await usersRes.json()
-        setUsers(data.users)
-      }
-    } catch (err) {
-      showError('Failed to load users')
-      logger.error('Failed to load users', { error: err.message })
-    } finally {
-      setLoading(false)
     }
   }
 
@@ -662,7 +662,7 @@ function UserManagement({ user, setUser }) {
                   <i className="fas fa-folder-plus"></i> Additional Categories from Other Departments
                 </label>
                 <p className="field-hint">
-                  Grant access to specific categories or subcategories from departments this manager doesn't fully manage
+                  Grant access to specific categories or subcategories from departments this manager doesn&apos;t fully manage
                 </p>
                 <div className="cross-dept-categories-list">
                   {unmanagedDepts.map(dept => {

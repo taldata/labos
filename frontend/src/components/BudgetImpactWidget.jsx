@@ -2,7 +2,7 @@ import { useState } from 'react'
 import PropTypes from 'prop-types'
 import './BudgetImpactWidget.css'
 
-function BudgetImpactWidget({ budgetData, expenseAmount, compact = false }) {
+function BudgetImpactWidget({ budgetData, compact = false }) {
     const [expandedTiers, setExpandedTiers] = useState({
         department: false,
         category: false,

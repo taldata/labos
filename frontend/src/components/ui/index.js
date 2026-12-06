@@ -6,7 +6,8 @@ export { default as Input, Select, SearchableSelect, TomSelectInput, Textarea } 
 export { default as FileUpload } from './FileUpload';
 export { default as FilePreviewModal, FilePreviewButton } from './FilePreviewModal';
 export { default as EmptyState } from './EmptyState';
-export { default as Toast, ToastProvider, useToast } from './Toast';
+export { default as Toast, ToastProvider } from './Toast';
+export { useToast } from './toastContext';
 export { default as Modal } from './Modal';
 export { default as PageHeader } from '../PageHeader';
 export { default as DateRangeFilter } from './DateRangeFilter';

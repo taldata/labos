@@ -53,7 +53,7 @@ function Login({ setUser }) {
 
     try {
       window.location.href = '/api/v1/auth/login/azure'
-    } catch (err) {
+    } catch {
       setError('Failed to initiate Microsoft login')
       setLoading(false)
     }
@@ -192,7 +192,7 @@ function Login({ setUser }) {
                   </div>
                   <p className="dev-hint">
                     <i className="fas fa-info-circle"></i>
-                    Use password "dev" for any user in development mode
+                    Use password &quot;dev&quot; for any user in development mode
                   </p>
                 </form>
               )}

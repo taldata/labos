@@ -44,7 +44,7 @@ class Logger {
         // Keep only last 100 logs to avoid storage issues
         if (logs.length > 100) logs.shift();
         sessionStorage.setItem('app_logs', JSON.stringify(logs));
-      } catch (e) {
+      } catch {
         // Silently fail if storage is full
       }
     }
@@ -94,7 +94,6 @@ class Logger {
    */
   debug(message, context = {}) {
     if (this.isDevelopment) {
-      const logData = this.formatMessage(LOG_LEVELS.DEBUG, message, context);
       console.debug(`[DEBUG] ${message}`, context);
     }
   }
@@ -105,7 +104,7 @@ class Logger {
   getLogs() {
     try {
       return JSON.parse(sessionStorage.getItem('app_logs') || '[]');
-    } catch (e) {
+    } catch {
       return [];
     }
   }
@@ -116,7 +115,7 @@ class Logger {
   clearLogs() {
     try {
       sessionStorage.removeItem('app_logs');
-    } catch (e) {
+    } catch {
       // Silently fail
     }
   }

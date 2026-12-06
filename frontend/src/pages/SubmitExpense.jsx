@@ -1,6 +1,6 @@
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect, useRef, useCallback } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Card, Button, Input, Select, SearchableSelect, TomSelectInput, Textarea, FileUpload, useToast, PageHeader, Modal } from '../components/ui'
+import { Card, Button, Input, Select, TomSelectInput, Textarea, FileUpload, useToast, PageHeader, Modal } from '../components/ui'
 import logger from '../utils/logger'
 import './SubmitExpense.css'
 
@@ -55,7 +55,7 @@ const applyDateMask = (value) => {
   return masked
 }
 
-function SubmitExpense({ user, setUser }) {
+function SubmitExpense() {
   const navigate = useNavigate()
   const { success: showSuccess, error: showError } = useToast()
 
@@ -133,14 +133,45 @@ function SubmitExpense({ user, setUser }) {
     notes: ''
   })
 
+  const fetchCategories = useCallback(async () => {
+    try {
+      // Fetch categories with budget year filter
+      const catRes = await fetch(`/api/v1/form-data/categories?budget_year=${budgetYear}`, {
+        credentials: 'include'
+      })
+      if (catRes.ok) {
+        const data = await catRes.json()
+        const cats = data.categories
+        // If categories span multiple departments, prefix with department name
+        const deptNames = new Set(cats.map(c => c.department_name))
+        if (deptNames.size > 1) {
+          cats.forEach(c => {
+            if (c.department_name) {
+              c.name = `${c.department_name} - ${c.name}`
+            }
+          })
+        }
+        setCategories(cats)
+        // Clear subcategory selection when budget year changes
+        setSubcategories([])
+        setSelectedCategory('')
+        setFormData(prev => ({ ...prev, subcategory_id: '' }))
+      }
+    } catch (err) {
+      logger.error('Failed to fetch categories', { error: err.message })
+    }
+  }, [budgetYear])
+
   useEffect(() => {
     fetchFormData()
+    // Mount-only: suppliers and credit cards load once; categories are refreshed by the budget year effect below.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
   // Re-fetch categories when budget year changes
   useEffect(() => {
     fetchCategories()
-  }, [budgetYear])
+  }, [fetchCategories])
 
   // Fetch ILS preview when currency, amount, or date change (for non-ILS currencies)
   useEffect(() => {
@@ -171,35 +202,6 @@ function SubmitExpense({ user, setUser }) {
     const timer = setTimeout(fetchPreview, 500)
     return () => clearTimeout(timer)
   }, [formData.currency, formData.amount, formData.date])
-
-  const fetchCategories = async () => {
-    try {
-      // Fetch categories with budget year filter
-      const catRes = await fetch(`/api/v1/form-data/categories?budget_year=${budgetYear}`, {
-        credentials: 'include'
-      })
-      if (catRes.ok) {
-        const data = await catRes.json()
-        const cats = data.categories
-        // If categories span multiple departments, prefix with department name
-        const deptNames = new Set(cats.map(c => c.department_name))
-        if (deptNames.size > 1) {
-          cats.forEach(c => {
-            if (c.department_name) {
-              c.name = `${c.department_name} - ${c.name}`
-            }
-          })
-        }
-        setCategories(cats)
-        // Clear subcategory selection when budget year changes
-        setSubcategories([])
-        setSelectedCategory('')
-        setFormData(prev => ({ ...prev, subcategory_id: '' }))
-      }
-    } catch (err) {
-      logger.error('Failed to fetch categories', { error: err.message })
-    }
-  }
 
   const fetchFormData = async () => {
     try {

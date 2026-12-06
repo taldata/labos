@@ -28,7 +28,7 @@ const convertToDisplayDate = (isoDate) => {
   return `${day}/${month}/${year}`
 }
 
-function MyExpenses({ user, setUser }) {
+function MyExpenses({ user }) {
   const navigate = useNavigate()
   const location = useLocation()
   const [searchParams, setSearchParams] = useSearchParams()
@@ -71,7 +71,7 @@ function MyExpenses({ user, setUser }) {
   const isMountedRef = useRef(true)
 
   // Auto-scroll hook
-  const { getItemRef } = useScrollToItem(expenses, newExpenseId, () => setNewExpenseId(null))
+  useScrollToItem(expenses, newExpenseId, () => setNewExpenseId(null))
 
   // Fetch Categories
   const fetchCategories = useCallback(async () => {
@@ -157,7 +157,7 @@ function MyExpenses({ user, setUser }) {
     return () => {
       isMountedRef.current = false
     }
-  }, [fetchCategories])
+  }, [fetchCategories, fetchOptions])
 
   // Fetch on changes
   useEffect(() => {
@@ -222,7 +222,7 @@ function MyExpenses({ user, setUser }) {
         const data = await res.json()
         showError(data.error || 'Failed to delete expense')
       }
-    } catch (err) {
+    } catch {
       showError('An error occurred')
     }
   }

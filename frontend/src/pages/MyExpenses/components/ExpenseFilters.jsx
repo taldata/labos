@@ -1,5 +1,4 @@
 
-import React from 'react';
 import { Input, Select, Button, DateRangeFilter } from '../../../components/ui';
 
 const ExpenseFilters = ({ 
@@ -36,7 +35,7 @@ const ExpenseFilters = ({
         <div className="me-active-filters">
           {filters.search && (
             <span className="me-filter-chip">
-              Search: "{filters.search}"
+              Search: &quot;{filters.search}&quot;
               <button onClick={() => setFilters(prev => ({ ...prev, search: '' }))}><i className="fas fa-times"></i></button>
             </span>
           )}

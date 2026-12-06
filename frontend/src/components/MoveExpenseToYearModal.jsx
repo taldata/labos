@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useCallback } from 'react'
 import { Modal, Select, Button } from './ui'
 import logger from '../utils/logger'
 import './MoveExpenseToYearModal.css'
@@ -19,31 +19,7 @@ function MoveExpenseToYearModal({ isOpen, onClose, expense, onSuccess }) {
     }
   }, [isOpen])
 
-  // Fetch move options when year is selected
-  useEffect(() => {
-    if (selectedYearId && expense) {
-      fetchMoveOptions()
-    }
-  }, [selectedYearId])
-
-  const fetchBudgetYears = async () => {
-    try {
-      const response = await fetch('/api/v1/organization/years', {
-        credentials: 'include'
-      })
-      if (response.ok) {
-        const data = await response.json()
-        setBudgetYears(data.years)
-      } else {
-        setError('Failed to load budget years')
-      }
-    } catch (err) {
-      setError('Error loading budget years')
-      logger.error('Error loading budget years', { error: err.message })
-    }
-  }
-
-  const fetchMoveOptions = async () => {
+  const fetchMoveOptions = useCallback(async () => {
     setLoadingOptions(true)
     setError('')
     setMoveOptions(null)
@@ -72,6 +48,30 @@ function MoveExpenseToYearModal({ isOpen, onClose, expense, onSuccess }) {
       logger.error('Error loading move options', { yearId: selectedYearId, error: err.message })
     } finally {
       setLoadingOptions(false)
+    }
+  }, [expense, selectedYearId])
+
+  // Fetch move options when year is selected
+  useEffect(() => {
+    if (selectedYearId && expense) {
+      fetchMoveOptions()
+    }
+  }, [selectedYearId, expense, fetchMoveOptions])
+
+  const fetchBudgetYears = async () => {
+    try {
+      const response = await fetch('/api/v1/organization/years', {
+        credentials: 'include'
+      })
+      if (response.ok) {
+        const data = await response.json()
+        setBudgetYears(data.years)
+      } else {
+        setError('Failed to load budget years')
+      }
+    } catch (err) {
+      setError('Error loading budget years')
+      logger.error('Error loading budget years', { error: err.message })
     }
   }
 

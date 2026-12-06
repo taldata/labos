@@ -1,5 +1,5 @@
-import React, { useState, useCallback, useEffect } from 'react'
-import { Select, Input, Button } from './index'
+import { useState, useCallback, useEffect } from 'react'
+import { Select, Input } from './index'
 
 // Compute start_date and end_date (as DD/MM/YYYY) for a given period
 function computeDateRange(period) {

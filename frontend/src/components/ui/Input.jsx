@@ -1,4 +1,4 @@
-import React, { forwardRef, useState, useRef, useEffect } from 'react';
+import { forwardRef, useState, useRef, useEffect } from 'react';
 import TomSelect from 'tom-select';
 import 'tom-select/dist/css/tom-select.css';
 import './Input.css';
@@ -157,7 +157,7 @@ export const SearchableSelect = forwardRef(({
   valueKey = 'id',
   allowClear = true,
   ...props
-}, ref) => {
+}, _ref) => {
   const [isOpen, setIsOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
   const [filteredOptions, setFilteredOptions] = useState(options);
@@ -336,9 +336,8 @@ export const TomSelectInput = forwardRef(({
   displayKey = 'name',
   valueKey = 'id',
   allowClear = true,
-  createNewOption = null,
-  ...props
-}, ref) => {
+  createNewOption = null
+}, _ref) => {
   const selectRef = useRef(null);
   const tomSelectRef = useRef(null);
   const onChangeRef = useRef(onChange);
@@ -409,6 +408,8 @@ export const TomSelectInput = forwardRef(({
       containerRef.current.appendChild(select);
       selectRef.current = select;
     }
+    // Mount-only: the <select> is created once and later prop changes are applied to the TomSelect instance by the effects below.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // Initialize Tom Select
@@ -419,7 +420,7 @@ export const TomSelectInput = forwardRef(({
     if (tomSelectRef.current) {
       try {
         tomSelectRef.current.destroy();
-      } catch (e) {
+      } catch {
         // Ignore cleanup errors
       }
       tomSelectRef.current = null;
@@ -487,12 +488,15 @@ export const TomSelectInput = forwardRef(({
       if (tomSelectRef.current) {
         try {
           tomSelectRef.current.destroy();
-        } catch (e) {
+        } catch {
           // Ignore cleanup errors
         }
         tomSelectRef.current = null;
       }
     };
+    // Re-creating TomSelect is only needed for these props; options, value and disabled are synced by the effects below,
+    // and buildTomOptions is a new function every render, so listing it would rebuild the widget on every render.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [allowClear, placeholder]);
 
   // Update Tom Select when options change
@@ -512,6 +516,8 @@ export const TomSelectInput = forwardRef(({
       updatingOptionsRef.current = false;
       console.error('Tom Select options update failed:', e);
     }
+    // value is synced by its own effect; buildTomOptions is recreated every render and only reads the listed props.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [options, displayKey, valueKey, createNewOption]);
 
   // Update disabled state
@@ -523,7 +529,7 @@ export const TomSelectInput = forwardRef(({
       } else {
         tomSelectRef.current.enable();
       }
-    } catch (e) {
+    } catch {
       // Ignore
     }
   }, [disabled]);
@@ -536,7 +542,7 @@ export const TomSelectInput = forwardRef(({
     if (currentValue !== newValue) {
       try {
         tomSelectRef.current.setValue(newValue, true);
-      } catch (e) {
+      } catch {
         // Ignore
       }
     }

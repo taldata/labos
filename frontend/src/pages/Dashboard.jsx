@@ -4,11 +4,11 @@ import { Card, Badge, Button } from '../components/ui'
 import logger from '../utils/logger'
 import './Dashboard.css'
 
-function Dashboard({ user, setUser }) {
+function Dashboard({ user }) {
   const navigate = useNavigate()
   const [loading, setLoading] = useState(true)
-  const [summary, setSummary] = useState(null)
-  const [budget, setBudget] = useState(null)
+  const [, setSummary] = useState(null)
+  const [, setBudget] = useState(null)
   const [recentExpenses, setRecentExpenses] = useState([])
   const isMountedRef = useRef(true)
 
@@ -108,7 +108,7 @@ function Dashboard({ user, setUser }) {
                 {getGreeting()}, <span className="welcome-name">{user?.first_name || user?.username || user?.email?.split('@')[0] || 'User'}</span>!
               </h2>
               <p className="welcome-subtitle">
-                Here's your expense overview for this month
+                Here&apos;s your expense overview for this month
               </p>
             </div>
             <div className="welcome-decoration">

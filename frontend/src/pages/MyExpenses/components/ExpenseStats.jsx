@@ -1,7 +1,4 @@
 
-import React from 'react';
-import { Card } from '../../../components/ui';
-
 const ExpenseStats = ({ totalExpenses, loading }) => {
   return (
     <div className="me-stats">
