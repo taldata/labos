@@ -16,6 +16,9 @@ depends_on = None
 
 
 def upgrade():
+    expense_columns = [c['name'] for c in sa.inspect(op.get_bind()).get_columns('expense')]
+    if 'submit_date' in expense_columns:
+        return
     with op.batch_alter_table('expense', schema=None) as batch_op:
         batch_op.add_column(sa.Column('submit_date', sa.DateTime(), nullable=True))
 

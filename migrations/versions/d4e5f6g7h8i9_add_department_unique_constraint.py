@@ -38,6 +38,9 @@ def upgrade():
     """))
 
     # Add unique constraint
+    existing = {uc['name'] for uc in sa.inspect(conn).get_unique_constraints('department')}
+    if 'uq_department_name_year' in existing:
+        return
     with op.batch_alter_table('department', schema=None) as batch_op:
         batch_op.create_unique_constraint('uq_department_name_year', ['name', 'year_id'])
 

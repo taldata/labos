@@ -548,7 +548,7 @@ def get_expense_stats():
 
         # Get expenses by month
         monthly_data = db.session.query(
-            func.date_trunc('month', Expense.date).label('month'),
+            func.date_trunc('month', Expense.date, type_=db.DateTime).label('month'),
             func.sum(func.coalesce(Expense.amount_ils, Expense.amount)).label('total')
         ).filter(
             Expense.user_id == current_user.id,

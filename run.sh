@@ -33,6 +33,9 @@ echo "⚙️ Configuring environment variables..."
 export FLASK_APP=app.py
 export FLASK_ENV=development
 
+echo "🗄️ Applying database migrations..."
+flask db upgrade || exit 1
+
 # Start Flask application
 echo "🌟 Starting Flask application..."
 echo "Access the application at https://localhost:5000"

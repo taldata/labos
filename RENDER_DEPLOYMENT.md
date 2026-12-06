@@ -25,6 +25,10 @@ packages. After changing a dependency, run `poetry lock` and commit `poetry.lock
 - **Pre-deploy:** `poetry run flask db upgrade`
 - **Start:** `poetry run gunicorn --config gunicorn.conf.py app:app`
 
+The pre-deploy step is required: Alembic migrations own the database schema, and the
+app no longer creates tables at startup. Locally, run `flask db upgrade` before starting
+the app (`dev.sh` and `run.sh` do this).
+
 The gunicorn settings (gthread workers, timeouts, proxy trust) live in `gunicorn.conf.py`.
 gunicorn loads that file from the working directory even without `--config`, so a
 dashboard override such as `poetry run gunicorn app:app` still picks it up.
