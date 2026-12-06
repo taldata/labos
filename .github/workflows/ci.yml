@@ -62,7 +62,5 @@ jobs:
       - name: Audit dependencies
         run: npm audit --audit-level=high
 
-      # Non-blocking until the existing lint errors are fixed.
       - name: Lint
         run: npm run lint
-        continue-on-error: true

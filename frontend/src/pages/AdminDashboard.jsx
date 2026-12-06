@@ -10,7 +10,7 @@ import './AdminDashboard.css'
 
 const COLORS = ['#667eea', '#764ba2', '#f093fb', '#4facfe', '#00f2fe', '#43e97b', '#fa709a']
 
-function AdminDashboard({ user, setUser }) {
+function AdminDashboard({ user }) {
   const navigate = useNavigate()
   const [loading, setLoading] = useState(true)
   const [stats, setStats] = useState(null)
@@ -70,6 +70,8 @@ function AdminDashboard({ user, setUser }) {
     if (timePeriod !== 'custom' || (startDate && endDate)) {
       fetchAdminStats()
     }
+    // Custom start/end dates are applied explicitly via handleApplyDateRange, not on every keystroke.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [timePeriod, departmentId, status])
 
   const fetchAdminStats = async () => {
@@ -123,15 +125,6 @@ function AdminDashboard({ user, setUser }) {
     } else {
       logger.error('Invalid date format. Please use DD/MM/YYYY', { startDate, endDate })
     }
-  }
-
-  const formatDateForDisplay = (dateStr) => {
-    if (!dateStr) return ''
-    const date = new Date(dateStr)
-    const day = String(date.getDate()).padStart(2, '0')
-    const month = String(date.getMonth() + 1).padStart(2, '0')
-    const year = date.getFullYear()
-    return `${day}/${month}/${year}`
   }
 
   if (!user?.is_admin) {

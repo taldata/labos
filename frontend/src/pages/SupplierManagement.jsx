@@ -1,10 +1,10 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useCallback } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Card, Button, Input, Select, Textarea, Modal, Badge, useToast, PageHeader } from '../components/ui'
 import { useScrollToItem } from '../hooks/useScrollToItem'
 import './SupplierManagement.css'
 
-function SupplierManagement({ user, setUser }) {
+function SupplierManagement({ user }) {
   const navigate = useNavigate()
   const { success, error: showError } = useToast()
   const [loading, setLoading] = useState(true)
@@ -53,15 +53,7 @@ function SupplierManagement({ user, setUser }) {
     }
   }, [searchQuery])
 
-  useEffect(() => {
-    if (!user?.is_admin) {
-      navigate('/dashboard')
-      return
-    }
-    fetchSuppliers()
-  }, [statusFilter, debouncedSearchQuery])
-
-  const fetchSuppliers = async () => {
+  const fetchSuppliers = useCallback(async () => {
     try {
       setLoading(true)
       const params = new URLSearchParams()
@@ -77,12 +69,20 @@ function SupplierManagement({ user, setUser }) {
       } else {
         showError('Failed to load suppliers')
       }
-    } catch (err) {
+    } catch {
       showError('Failed to load suppliers')
     } finally {
       setLoading(false)
     }
-  }
+  }, [statusFilter, debouncedSearchQuery, showError])
+
+  useEffect(() => {
+    if (!user?.is_admin) {
+      navigate('/dashboard')
+      return
+    }
+    fetchSuppliers()
+  }, [user?.is_admin, navigate, fetchSuppliers])
 
   const handleSearch = () => {
     setDebouncedSearchQuery(searchQuery)
@@ -166,7 +166,7 @@ function SupplierManagement({ user, setUser }) {
       } else {
         setFormError(data.error || 'Operation failed')
       }
-    } catch (err) {
+    } catch {
       setFormError('An error occurred')
     }
   }
@@ -187,7 +187,7 @@ function SupplierManagement({ user, setUser }) {
         const data = await res.json()
         showError(data.error || 'Failed to delete')
       }
-    } catch (err) {
+    } catch {
       showError('An error occurred')
     }
   }

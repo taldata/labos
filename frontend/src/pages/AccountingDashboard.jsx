@@ -16,16 +16,6 @@ const formatDate = (dateString) => {
   return `${day}/${month}/${year}`
 }
 
-const formatDateTime = (dateString) => {
-  if (!dateString) return '-'
-  const date = new Date(dateString)
-  const day = String(date.getDate()).padStart(2, '0')
-  const month = String(date.getMonth() + 1).padStart(2, '0')
-  const hours = String(date.getHours()).padStart(2, '0')
-  const minutes = String(date.getMinutes()).padStart(2, '0')
-  return `${day}/${month} ${hours}:${minutes}`
-}
-
 const formatCurrency = (amount, currency) => {
   if (amount == null) return '-'
   return new Intl.NumberFormat('en-US', {
@@ -552,7 +542,7 @@ function AccountingDashboard({ user }) {
     } finally {
       setLoading(false)
     }
-  }, [])
+  }, [showError])
 
   useEffect(() => {
     if (!user?.is_admin && !user?.is_accounting) {
@@ -560,6 +550,8 @@ function AccountingDashboard({ user }) {
       return
     }
     fetchExpenses(filters, currentPage)
+    // Mount-only: initial access check and load; later filter/page changes are fetched by the debounce effect and handlePageChange.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
   // Debounce filter changes
@@ -574,7 +566,10 @@ function AccountingDashboard({ user }) {
       fetchExpenses(filters, 1)
     }, 400)
     return () => clearTimeout(timer)
-  }, [filters])
+    // setSearchParams changes identity whenever the URL search changes (including the sync above and page changes),
+    // so listing it would re-run this effect, refetch, and reset pagination to page 1.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [filters, fetchExpenses])
 
   const handleFilterChange = useCallback((name, value) => {
     setFilters(prev => ({ ...prev, [name]: value }))

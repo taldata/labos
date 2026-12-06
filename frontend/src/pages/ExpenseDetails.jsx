@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useCallback } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { Card, Button, Badge, Modal, Textarea, useToast, FilePreviewButton } from '../components/ui'
 import ExpenseEditModal from '../components/ExpenseEditModal'
@@ -6,7 +6,7 @@ import BudgetImpactWidget from '../components/BudgetImpactWidget'
 import logger from '../utils/logger'
 import './ExpenseDetails.css'
 
-function ExpenseDetails({ user, setUser }) {
+function ExpenseDetails({ user }) {
   const navigate = useNavigate()
   const { id } = useParams()
   const { success, error: showError } = useToast()
@@ -19,31 +19,7 @@ function ExpenseDetails({ user, setUser }) {
   const [editModalOpen, setEditModalOpen] = useState(false)
   const [editOptions, setEditOptions] = useState({ subcategories: [], suppliers: [], creditCards: [] })
 
-  useEffect(() => {
-    fetchExpenseDetails()
-  }, [id])
-
-  const openEditModal = async () => {
-    try {
-      const endpoint = user?.is_admin
-        ? '/api/v1/admin/expense-filter-options'
-        : '/api/v1/manager/expense-filter-options'
-      const res = await fetch(endpoint, { credentials: 'include' })
-      if (res.ok) {
-        const data = await res.json()
-        setEditOptions({
-          subcategories: data.subcategories || [],
-          suppliers: data.suppliers || [],
-          creditCards: data.credit_cards || []
-        })
-      }
-    } catch (err) {
-      logger.error('Failed to fetch edit options', { error: err.message })
-    }
-    setEditModalOpen(true)
-  }
-
-  const fetchExpenseDetails = async () => {
+  const fetchExpenseDetails = useCallback(async () => {
     try {
       setLoading(true)
 
@@ -69,6 +45,30 @@ function ExpenseDetails({ user, setUser }) {
     } finally {
       setLoading(false)
     }
+  }, [id, showError, navigate])
+
+  useEffect(() => {
+    fetchExpenseDetails()
+  }, [fetchExpenseDetails])
+
+  const openEditModal = async () => {
+    try {
+      const endpoint = user?.is_admin
+        ? '/api/v1/admin/expense-filter-options'
+        : '/api/v1/manager/expense-filter-options'
+      const res = await fetch(endpoint, { credentials: 'include' })
+      if (res.ok) {
+        const data = await res.json()
+        setEditOptions({
+          subcategories: data.subcategories || [],
+          suppliers: data.suppliers || [],
+          creditCards: data.credit_cards || []
+        })
+      }
+    } catch (err) {
+      logger.error('Failed to fetch edit options', { error: err.message })
+    }
+    setEditModalOpen(true)
   }
 
   const openApprovalModal = (action) => {
@@ -159,10 +159,6 @@ function ExpenseDetails({ user, setUser }) {
       paid: 'info'
     }
     return variants[status] || 'default'
-  }
-
-  const canManageExpense = () => {
-    return (user?.is_manager || user?.is_admin) && expense?.status === 'pending'
   }
 
   if (loading) {

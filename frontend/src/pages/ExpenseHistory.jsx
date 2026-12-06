@@ -175,7 +175,7 @@ function useExpenseData(filters, currentPage, isManagerView = false) {
         try {
           const data = await response.json()
           if (data.error) errorMsg = data.error
-        } catch (_) {
+        } catch {
           // Response body might not be JSON
         }
         setError(errorMsg)
@@ -309,7 +309,7 @@ function ExpenseHistoryFilters({
         <div className="eh-active-filters">
           {filters.search && (
             <span className="eh-filter-chip">
-              Search: "{filters.search}"
+              Search: &quot;{filters.search}&quot;
               <button onClick={() => updateFilter('search', '')}><i className="fas fa-times"></i></button>
             </span>
           )}
@@ -816,7 +816,7 @@ function ExpenseDeleteModal({ isOpen, onClose, expense, onSuccess }) {
         const data = await res.json()
         showError(data.error || 'Failed to delete expense')
       }
-    } catch (err) {
+    } catch {
       showError('An error occurred')
     }
   }
@@ -867,6 +867,8 @@ function ExpenseHistory({ user, isManagerView = false }) {
   const filterHook = useExpenseFilters()
   const dataHook = useExpenseData(filterHook.debouncedFilters, currentPage, isManagerView)
   const optionsHook = useFilterOptions(isManagerView)
+  const { fetchFilterOptions } = optionsHook
+  const { fetchExpenses } = dataHook
 
   // Memoize user options to prevent infinite re-renders from TomSelectInput
   const userOptions = useMemo(() =>
@@ -895,8 +897,8 @@ function ExpenseHistory({ user, isManagerView = false }) {
       navigate('/dashboard')
       return
     }
-    optionsHook.fetchFilterOptions()
-  }, [])
+    fetchFilterOptions()
+  }, [isManagerView, user?.is_manager, user?.is_admin, navigate, fetchFilterOptions])
 
   // Fetch expenses when fetch function changes (due to filters/page) or user loads
   useEffect(() => {
@@ -905,9 +907,9 @@ function ExpenseHistory({ user, isManagerView = false }) {
       : user?.is_admin
 
     if (hasAccess) {
-      dataHook.fetchExpenses()
+      fetchExpenses()
     }
-  }, [dataHook.fetchExpenses, user, isManagerView])
+  }, [fetchExpenses, user, isManagerView])
 
   // Reset page when debounced filters change
   useEffect(() => {
@@ -938,6 +940,9 @@ function ExpenseHistory({ user, isManagerView = false }) {
     if (targetOptionId !== filterHook.selectedCategoryOption) {
       filterHook.setSelectedCategoryOption(targetOptionId)
     }
+    // One-way sync from filters to the selected option. filterHook/optionsHook are new objects every render, and
+    // re-running when selectedCategoryOption changes would override the user's own selection.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [filterHook.filters.category_id, filterHook.filters.subcategory_id, optionsHook.categoryOptions])
 
   // Handlers

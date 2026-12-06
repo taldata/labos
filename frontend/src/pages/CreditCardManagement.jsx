@@ -1,10 +1,10 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useCallback } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Card, Button, Input, Select, Modal, Badge, useToast, PageHeader } from '../components/ui'
 import { useScrollToItem } from '../hooks/useScrollToItem'
 import './CreditCardManagement.css'
 
-function CreditCardManagement({ user, setUser }) {
+function CreditCardManagement({ user }) {
   const navigate = useNavigate()
   const { success, error: showError } = useToast()
   const [loading, setLoading] = useState(true)
@@ -31,15 +31,7 @@ function CreditCardManagement({ user, setUser }) {
   // Auto-scroll to newly created credit card
   const { getItemRef } = useScrollToItem(cards, newCardId, () => setNewCardId(null))
 
-  useEffect(() => {
-    if (!user?.is_admin) {
-      navigate('/dashboard')
-      return
-    }
-    fetchCards()
-  }, [statusFilter])
-
-  const fetchCards = async () => {
+  const fetchCards = useCallback(async () => {
     try {
       setLoading(true)
       const params = new URLSearchParams()
@@ -54,12 +46,20 @@ function CreditCardManagement({ user, setUser }) {
       } else {
         showError('Failed to load credit cards')
       }
-    } catch (err) {
+    } catch {
       showError('Failed to load credit cards')
     } finally {
       setLoading(false)
     }
-  }
+  }, [statusFilter, showError])
+
+  useEffect(() => {
+    if (!user?.is_admin) {
+      navigate('/dashboard')
+      return
+    }
+    fetchCards()
+  }, [user?.is_admin, navigate, fetchCards])
 
   const openModal = (mode, card = null) => {
     setModalMode(mode)
@@ -132,7 +132,7 @@ function CreditCardManagement({ user, setUser }) {
       } else {
         setFormError(data.error || 'Operation failed')
       }
-    } catch (err) {
+    } catch {
       setFormError('An error occurred')
     }
   }
@@ -165,7 +165,7 @@ function CreditCardManagement({ user, setUser }) {
         const data = await res.json()
         showError(data.error || 'Failed to delete')
       }
-    } catch (err) {
+    } catch {
       showError('An error occurred')
     } finally {
       setDeleting(false)

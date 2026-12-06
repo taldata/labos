@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react'
+import { useState, useEffect } from 'react'
 import { Modal, Button, Input, Select, TomSelectInput, useToast } from './ui'
 import './ExpenseEditModal.css'
 
@@ -117,11 +117,11 @@ function ExpenseEditModal({ isOpen, onClose, expense, onSuccess, subcategories, 
                     const data = await res.json()
                     setIlsPreview(data)
                 }
-            } catch (err) { /* ignore */ }
+            } catch { /* ignore */ }
         }
         const timer = setTimeout(fetchPreview, 500)
         return () => clearTimeout(timer)
-    }, [formData.amount, formData.currency])
+    }, [formData.amount, formData.currency, expense?.date])
 
     const handleInputChange = (field, value) => {
         setFormData(prev => ({ ...prev, [field]: value }))
@@ -180,7 +180,7 @@ function ExpenseEditModal({ isOpen, onClose, expense, onSuccess, subcategories, 
                 const data = await res.json()
                 showError(data.error || 'Failed to update expense')
             }
-        } catch (err) {
+        } catch {
             showError('An error occurred')
         }
     }

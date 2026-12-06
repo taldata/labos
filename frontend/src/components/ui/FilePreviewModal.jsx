@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { createPortal } from 'react-dom';
 import './FileUpload.css'; // Reuse the same CSS styles
 
@@ -29,8 +29,6 @@ const FilePreviewModal = ({ isOpen, onClose, fileUrl, fileName }) => {
     link.click();
     document.body.removeChild(link);
   };
-
-  const isPreviewable = isImage(fileName) || isPdf(fileName);
 
   // Use portal to render modal at document body level to avoid overflow issues
   return createPortal(

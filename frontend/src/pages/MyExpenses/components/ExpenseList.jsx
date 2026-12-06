@@ -1,5 +1,4 @@
 
-import React from 'react';
 import { Button, Badge, EmptyState, FilePreviewButton } from '../../../components/ui';
 import { useColumnResize } from '../../../hooks/useColumnResize';
 
@@ -16,6 +15,7 @@ const ExpenseList = ({
   pagination,
   onPageChange
 }) => {
+  const { columnWidths, onResizeStart } = useColumnResize('my-expenses', ME_DEFAULT_WIDTHS);
 
   const formatDate = (dateString) => {
     if (!dateString) return '-';
@@ -52,7 +52,6 @@ const ExpenseList = ({
   }
 
   const hasActions = user?.is_manager || user?.is_admin;
-  const { columnWidths, onResizeStart } = useColumnResize('my-expenses', ME_DEFAULT_WIDTHS);
 
   if (expenses.length === 0) {
     return (

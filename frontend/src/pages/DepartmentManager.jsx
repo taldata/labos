@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import { Card, Button, Input, Select, Modal, useToast, PageHeader } from '../components/ui';
@@ -9,7 +9,7 @@ const api = axios.create({
     withCredentials: true
 });
 
-const DepartmentManager = ({ user, setUser }) => {
+const DepartmentManager = ({ user }) => {
     const navigate = useNavigate();
     const { success, error: showError } = useToast();
     const [structure, setStructure] = useState([]);
@@ -19,7 +19,7 @@ const DepartmentManager = ({ user, setUser }) => {
     // Year State
     const [years, setYears] = useState([]);
     const [selectedYear, setSelectedYear] = useState(null);
-    const [loadingYears, setLoadingYears] = useState(true);
+    const [, setLoadingYears] = useState(true);
 
     // Modal State
     const [modalOpen, setModalOpen] = useState(false);
@@ -44,10 +44,6 @@ const DepartmentManager = ({ user, setUser }) => {
     // Search State
     const [searchQuery, setSearchQuery] = useState('');
 
-    // Copy Year Modal
-    const [showCopyModal, setShowCopyModal] = useState(false);
-    const [sourceYearId, setSourceYearId] = useState(null);
-
     // Auto-scroll and highlight for new items
     const [newDepartmentId, setNewDepartmentId] = useState(null);
 
@@ -63,25 +59,7 @@ const DepartmentManager = ({ user, setUser }) => {
     const isManager = user?.is_manager;
     const isHR = user?.is_hr;
 
-    useEffect(() => {
-        if (!isAdmin && !isManager && !isHR) {
-            navigate('/dashboard');
-            return;
-        }
-        // Set view-only mode for managers and HR (non-admins)
-        if ((isManager || isHR) && !isAdmin) {
-            setViewOnly(true);
-        }
-        fetchYears();
-    }, []);
-
-    useEffect(() => {
-        if (selectedYear) {
-            fetchStructure(selectedYear.id);
-        }
-    }, [selectedYear]);
-
-    const fetchYears = async () => {
+    const fetchYears = useCallback(async () => {
         try {
             setLoadingYears(true);
             const response = await api.get('/api/v1/organization/years');
@@ -97,14 +75,14 @@ const DepartmentManager = ({ user, setUser }) => {
                 setLoading(false);
             }
             setLoadingYears(false);
-        } catch (err) {
+        } catch {
             showError('Failed to load budget years');
             setLoadingYears(false);
             setLoading(false);
         }
-    };
+    }, [showError]);
 
-    const fetchStructure = async (yearId) => {
+    const fetchStructure = useCallback(async (yearId) => {
         try {
             setLoading(true);
             const response = await api.get(`/api/v1/organization/structure?year_id=${yearId}`);
@@ -114,11 +92,29 @@ const DepartmentManager = ({ user, setUser }) => {
                 setViewOnly(true);
             }
             setLoading(false);
-        } catch (err) {
+        } catch {
             showError('Failed to load organization structure');
             setLoading(false);
         }
-    };
+    }, [showError]);
+
+    useEffect(() => {
+        if (!isAdmin && !isManager && !isHR) {
+            navigate('/dashboard');
+            return;
+        }
+        // Set view-only mode for managers and HR (non-admins)
+        if ((isManager || isHR) && !isAdmin) {
+            setViewOnly(true);
+        }
+        fetchYears();
+    }, [isAdmin, isManager, isHR, navigate, fetchYears]);
+
+    useEffect(() => {
+        if (selectedYear) {
+            fetchStructure(selectedYear.id);
+        }
+    }, [selectedYear, fetchStructure]);
 
     const toggleDept = (deptId) => {
         setExpandedDepts(prev => ({

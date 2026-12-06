@@ -55,7 +55,7 @@ function Settings({ user, setUser }) {
         const data = await res.json()
         showError(data.error || 'Failed to update profile')
       }
-    } catch (err) {
+    } catch {
       showError('An error occurred while updating profile')
     } finally {
       setProfileLoading(false)
@@ -91,7 +91,7 @@ function Settings({ user, setUser }) {
         const data = await res.json()
         showError(data.error || 'Failed to change password')
       }
-    } catch (err) {
+    } catch {
       showError('An error occurred while changing password')
     } finally {
       setPasswordLoading(false)

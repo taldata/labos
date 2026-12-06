@@ -18,7 +18,7 @@ export function useColumnResize(tableId, defaultWidths) {
         // Merge with defaults in case new columns were added
         return { ...defaultWidths, ...parsed }
       }
-    } catch {}
+    } catch { /* localStorage unavailable or holds invalid JSON; fall back to defaults */ }
     return { ...defaultWidths }
   })
 
@@ -28,7 +28,7 @@ export function useColumnResize(tableId, defaultWidths) {
   useEffect(() => {
     try {
       localStorage.setItem(storageKey, JSON.stringify(columnWidths))
-    } catch {}
+    } catch { /* localStorage unavailable or full; widths still apply for this session */ }
   }, [columnWidths, storageKey])
 
   const onResizeStart = useCallback((columnKey, e) => {
@@ -60,7 +60,7 @@ export function useColumnResize(tableId, defaultWidths) {
 
   const resetWidths = useCallback(() => {
     setColumnWidths({ ...defaultWidths })
-    try { localStorage.removeItem(storageKey) } catch {}
+    try { localStorage.removeItem(storageKey) } catch { /* localStorage unavailable */ }
   }, [defaultWidths, storageKey])
 
   return { columnWidths, onResizeStart, resetWidths }
