@@ -5,6 +5,7 @@ from services.manager_access import get_manager_access, build_category_access_fi
 from sqlalchemy import func, or_
 from sqlalchemy.orm import joinedload
 from datetime import datetime, timedelta
+from werkzeug.exceptions import HTTPException
 from werkzeug.utils import secure_filename
 from . import api_v1
 from services.exchange_rate import get_exchange_rate
@@ -547,7 +548,7 @@ def get_expense_stats():
 
         # Get expenses by month
         monthly_data = db.session.query(
-            func.date_trunc('month', Expense.date).label('month'),
+            func.date_trunc('month', Expense.date, type_=db.DateTime).label('month'),
             func.sum(func.coalesce(Expense.amount_ils, Expense.amount)).label('total')
         ).filter(
             Expense.user_id == current_user.id,
@@ -562,10 +563,16 @@ def get_expense_stats():
             amounts.append(float(total))
 
         # Get expenses by category
+        # Both Category and Expense are in the FROM list, so the joins need an
+        # explicit left side or SQLAlchemy can't tell which one joins Subcategory.
         category_data = db.session.query(
             Category.name,
             func.sum(func.coalesce(Expense.amount_ils, Expense.amount)).label('total')
-        ).join(Subcategory).join(Expense).filter(
+        ).select_from(Category).join(
+            Subcategory, Subcategory.category_id == Category.id
+        ).join(
+            Expense, Expense.subcategory_id == Subcategory.id
+        ).filter(
             Expense.user_id == current_user.id,
             Expense.status == 'approved',
             Expense.date >= six_months_ago
@@ -1321,6 +1328,10 @@ def submit_expense():
     except ValueError as e:
         logging.error(f"Validation error submitting expense: {str(e)}")
         return jsonify({'error': f'Invalid data: {str(e)}'}), 400
+    except HTTPException:
+        # e.g. 413 from parsing an upload over MAX_CONTENT_LENGTH
+        db.session.rollback()
+        raise
     except Exception as e:
         db.session.rollback()
         logging.error(f"Error submitting expense: {str(e)}")

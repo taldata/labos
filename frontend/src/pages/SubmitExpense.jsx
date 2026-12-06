@@ -473,6 +473,13 @@ function SubmitExpense() {
         body: submitData
       })
 
+      if (response.status === 413) {
+        // The body may not be JSON if a proxy rejected the request before Flask
+        const data = await response.json().catch(() => ({}))
+        showError(data.error || 'The attached files are too large. Please upload smaller files and try again.')
+        return
+      }
+
       const data = await response.json()
 
       if (response.ok) {

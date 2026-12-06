@@ -43,6 +43,7 @@ elif [ -d "venv" ]; then
 fi
 export FLASK_APP=app.py
 export FLASK_ENV=development
+flask db upgrade || exit 1
 python app.py &
 FLASK_PID=$!
 

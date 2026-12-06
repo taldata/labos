@@ -33,6 +33,7 @@ class OcrRoutesWithoutCredentialsTests(unittest.TestCase):
         os.environ.pop("AZURE_FORM_RECOGNIZER_KEY", None)
         with mock.patch("dotenv.load_dotenv"):
             sys.modules.pop("app", None)
+            sys.modules.pop("config", None)
             cls.app_module = importlib.import_module("app")
         cls.app = cls.app_module.app
         cls.app.config.update(TESTING=True, LOGIN_DISABLED=True, UPLOAD_FOLDER=os.path.join(cls.tmp.name, "uploads"))
