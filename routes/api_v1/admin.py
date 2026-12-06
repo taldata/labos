@@ -6,6 +6,7 @@ from sqlalchemy import func, and_, or_
 from sqlalchemy.orm import joinedload, subqueryload
 from datetime import datetime, timedelta
 from dateutil.relativedelta import relativedelta
+from werkzeug.exceptions import HTTPException
 from werkzeug.security import generate_password_hash
 from werkzeug.utils import secure_filename
 import logging
@@ -1915,6 +1916,10 @@ def admin_update_expense(expense_id):
             }
         }), 200
 
+    except HTTPException:
+        # e.g. 413 from parsing an upload over MAX_CONTENT_LENGTH
+        db.session.rollback()
+        raise
     except Exception as e:
         db.session.rollback()
         logging.error(f"Error updating expense: {str(e)}", exc_info=True)

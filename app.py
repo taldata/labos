@@ -4,6 +4,7 @@ from flask_login import LoginManager, login_user, login_required, logout_user, c
 from datetime import datetime, timedelta
 import os
 from services.document_processor import DocumentProcessor
+from werkzeug.exceptions import RequestEntityTooLarge
 from werkzeug.utils import secure_filename
 from utils.email_sender import send_email, EXPENSE_PAYMENT_NOTIFICATION_TEMPLATE, PASSWORD_CHANGE_CONFIRMATION_TEMPLATE
 import logging
@@ -81,7 +82,7 @@ with app.app_context():
     else:
         logging.info(f"Connecting to database: {db_uri}")
 
-    from sqlalchemy import text
+    from sqlalchemy import text, inspect
     max_retries = 5
     for attempt in range(1, max_retries + 1):
         try:
@@ -89,7 +90,6 @@ with app.app_context():
             logging.info(f"Database engine: {engine_name}")
             db.session.execute(text('SELECT 1'))
             logging.info("Database connection verified successfully.")
-            db.create_all()
             break
         except Exception as e:
             logging.warning(f"Database connection attempt {attempt}/{max_retries} failed: {e}")
@@ -101,11 +101,14 @@ with app.app_context():
             else:
                 time.sleep(2 ** attempt)
 
+    # The schema is owned by Alembic (`flask db upgrade`, run as Render's
+    # preDeployCommand). That command imports this module before any table
+    # exists, so only seed once the migrations have created the schema.
     try:
-        rd_dept = Department.query.filter_by(name='R&D').first()
-        if not rd_dept:
-            rd_dept = Department(name='R&D', budget=100000.0)
-            db.session.add(rd_dept)
+        if not inspect(db.engine).has_table(Department.__tablename__):
+            logging.warning("Database schema not found; run `flask db upgrade` to create it.")
+        elif not Department.query.filter_by(name='R&D').first():
+            db.session.add(Department(name='R&D', budget=100000.0))
             db.session.commit()
     except Exception as e:
         print(f"Error initializing database: {str(e)}")
@@ -124,6 +127,16 @@ def unauthorized():
     if request.path.startswith('/api/'):
         return jsonify({'error': 'Not authenticated'}), 401
     return redirect('/login')
+
+@app.errorhandler(RequestEntityTooLarge)
+def request_entity_too_large(e):
+    if not request.path.startswith('/api/'):
+        return e
+    limit = request.max_content_length
+    message = 'The uploaded files are too large.'
+    if limit:
+        message += f' The maximum total upload size is {limit / (1024 * 1024):g} MB.'
+    return jsonify({'error': message}), 413
 
 @app.route('/health')
 def health_check():
