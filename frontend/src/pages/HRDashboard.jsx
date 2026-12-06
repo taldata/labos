@@ -64,6 +64,7 @@ function HRDashboard({ user }) {
   }, [user, navigate])
 
   useEffect(() => {
+    mountedRef.current = true
     return () => { mountedRef.current = false }
   }, [])
 
